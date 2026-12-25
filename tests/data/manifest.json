@@ -1,0 +1,42 @@
+{
+  "name": "image-to-puzzle benchmark set",
+  "version": "1.0",
+  "created": "2026-10-15",
+  "source": "PRD §12 / spec.md US2 / tasks T005",
+  "total_images": 60,
+  "purpose": [
+    "Quality benchmark gate (Constitution II): AI upscale must beat bicubic/Lanczos on LPIPS + a no-reference metric.",
+    "Ingestion/warning behaviour: tiny, huge, noisy, compressed inputs (FR-005/008/009).",
+    "Geometry stress: 20 aspect ratios for ±2% grid selection (FR-012)."
+  ],
+  "reference_protocol": {
+    "with_reference": "Downscale a clean master, run the pipeline upscale, compare with PSNR/SSIM/LPIPS.",
+    "no_reference": "NIQE, MUSIQ, CLIP-IQA on real-world-degraded inputs.",
+    "human": "Blind A/B vs bicubic and between Fast/Balanced/Best modes."
+  },
+  "buckets": [
+    { "id": "landscape-photo", "count": 10, "orientation": "landscape", "content": "photo", "resolution_class": ">=1080p", "faces_present": "some" },
+    { "id": "portrait-photo", "count": 8, "orientation": "portrait", "content": "photo", "resolution_class": ">=720p", "faces_present": "some" },
+    { "id": "with-faces", "count": 8, "orientation": "mixed", "content": "portrait/people", "faces_present": "yes", "note": "face-safe crop + face pass + hallucination checks (R1)" },
+    { "id": "text-heavy", "count": 6, "orientation": "mixed", "content": "signage/documents", "note": "text must not be altered by GAN (FR-011)" },
+    { "id": "illustration", "count": 5, "orientation": "mixed", "content": "flat art/anime", "note": "routes to illustration mode" },
+    { "id": "screenshots", "count": 4, "orientation": "mixed", "content": "UI/screenshot", "note": "routes to illustration; sharp edges" },
+    { "id": "tiny", "count": 6, "orientation": "mixed", "content": "photo", "resolution_class": "<300px shortest side", "note": "triggers tiny-input warning + multi-pass cap (FR-005, R4)" },
+    { "id": "huge", "count": 4, "orientation": "mixed", "content": "photo", "resolution_class": ">8K", "note": "downscale path, no AI (FR-009)" },
+    { "id": "noisy", "count": 5, "orientation": "mixed", "content": "photo", "degradation": "high ISO / grain", "note": "pre-clean denoise (FR-010)" },
+    { "id": "jpeg-compressed", "count": 4, "orientation": "mixed", "content": "photo", "degradation": "quality<=30 blockiness", "note": "artifact removal (FR-010)" }
+  ],
+  "aspect_ratio_stress": {
+    "derived_from": "crop each set item to reach at least 20 distinct aspect ratios from 1:1 to 21:9 and 9:16",
+    "assert": "grid selection within ±2% and near-square cells for every ratio (FR-012)"
+  },
+  "sources_and_licensing": {
+    "DIV2K": "https://data.vision.ee.ethz.ch/cvl/DIV2K/ — research use; verify licence before commercial bundling",
+    "Flickr2K": "combined with DIV2K in training papers; images are Flickr-derived — DO NOT redistribute, reference only",
+    "RealSR / DRealSR": "real-world LR/HR pairs for degradation realism — request access, do not commit binaries",
+    "Set5 / Set14 / BSD100 / Urban100 / Manga109": "classic SR eval sets — cite, do not bundle without licence checks",
+    "own_capture": "Preferred for a shippable set: capture/download CC0 or owned photos to avoid redistribution limits"
+  },
+  "storage_policy": "Images are fetched locally by build_set.py into tests/data/images/ (gitignored). Only this manifest + README are committed to avoid licence/redistribution issues.",
+  "notes": "Finalise exact file list once the 60 owned/CC0 sources are collected; keep filenames stable for cache/hash reproducibility (Constitution III)."
+}

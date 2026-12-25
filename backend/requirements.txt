@@ -1,0 +1,50 @@
+# Image-to-Puzzle Generator — backend runtime dependencies (Phase 1 / T002)
+# Starting pins; freeze the resolved transitive set into requirements.lock via
+#   pip install -r requirements.txt && pip freeze > backend/requirements.lock
+# Model weights are NOT pip deps; see models/LICENSES.md and research.md R3.
+# GPU note: install torch from the CUDA index URL appropriate to the worker, e.g.
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+
+# --- Model runtime (FP16 GPU) ---
+torch==2.3.1
+torchvision==0.18.1
+onnxruntime==1.18.1          # swap for onnxruntime-gpu on CUDA workers
+basicsr==1.4.2               # Real-ESRGAN / restoration base
+realesrgan==0.3.0
+gfpgan==1.3.8
+codeformer-pip==0.1.5        # provides CodeFormer face restoration
+timm==1.0.7                  # HAT / SwinIR backbones
+# Real-ESRGAN-adjacent + transformer SR models are pulled from source at deploy
+# time (see models/LICENSES.md); their repos are referenced, not pinned here.
+
+# --- API + jobs ---
+fastapi==0.111.0
+uvicorn[standard]==0.30.1
+python-multipart==0.0.9      # multipart uploads (POST /v1/uploads)
+pydantic==2.7.4
+pydantic-settings==2.3.4
+celery==5.4.0
+redis==5.0.6
+rq==1.16.0                   # alternative lightweight queue (pick one in T010)
+
+# --- Image I/O & processing ---
+Pillow==10.4.0
+opencv-python-headless==4.10.0.84
+pyvips==2.2.3                # libvips bindings: very large images + dzsave tiles
+numpy==1.26.4
+scikit-image==0.24.0         # blur/Laplacian variance, classical resize reference
+piexif==1.1.3                # EXIF orientation + metadata strip
+
+# --- Quality metrics (benchmark harness / Constitution II gate) ---
+lpips==0.1.4
+pyiqa==0.1.10               # NIQE, MUSIQ, CLIP-IQA no-reference metrics
+
+# --- Export ---
+reportlab==4.2.2             # print-ready PDF + cut guides
+svgwrite==1.4.3              # cut-line SVG template
+
+# --- Detection / segmentation (smart crop, face pass; staged R2/R3) ---
+retina-face==0.0.17          # or OpenCV YuNet (bundled with opencv)
+# ultralytics==8.2.xx and detectron2 are added in their story phases (R-CNN/SAM)
+
+# --- Dev / tooling are declared in pyproject [project.optional-dependencies] ---

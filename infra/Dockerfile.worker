@@ -1,0 +1,28 @@
+# GPU worker image — Celery/RQ worker running the heavy stages (A-H) on CUDA.
+# Build from the repository root:
+#   docker build -f infra/Dockerfile.worker -t puzzle-worker .
+# Run under the NVIDIA Container Toolkit (see infra/README.md) so torch sees the GPU:
+#   docker compose --profile gpu up worker
+FROM python:3.11-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PUZZLE_FP16=1
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 libglib2.0-0 libvips42 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY backend/requirements.txt backend/requirements.txt
+# CUDA build of torch — matched to the driver; adjust the cuXXX index for your toolkit.
+RUN pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cu121 \
+    && pip install --no-cache-dir -r backend/requirements.txt
+
+COPY backend/ backend/
+
+# The MVP queue is in-process; a distributed worker consumes via Redis
+# (PUZZLE_REDIS_URL). Weights are mounted at /app/models, never baked into the image.
+CMD ["celery", "-A", "backend.jobs.worker", "worker", "--loglevel=info"]

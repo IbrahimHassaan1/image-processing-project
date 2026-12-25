@@ -1,0 +1,77 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-typecheck:
+    name: Lint & type-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install tooling
+        run: pip install -r backend/requirements-dev.txt
+      - name: Ruff format check
+        run: ruff format --check backend
+      - name: Ruff lint
+        run: ruff check backend
+      - name: mypy
+        run: mypy backend
+
+  unit-tests:
+    name: Unit + fast integration (CPU lane)
+    runs-on: ubuntu-latest
+    needs: lint-typecheck
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install backend deps (CPU torch)
+        run: |
+          # Prefer the frozen lock; fall back to requirements.txt until a real freeze exists.
+          pip install -r backend/requirements.lock 2>/dev/null || pip install -r backend/requirements.txt
+          pip install -r backend/requirements-dev.txt
+      - name: Install libvips (pyvips runtime)
+        run: sudo apt-get update && sudo apt-get install -y libvips42
+      - name: Unit tests
+        run: pytest -m "unit and not slow" backend/tests
+      - name: Geometry reassembly / edge-match gate (Constitution I)
+        run: pytest -m "reassembly and not slow" backend/tests
+
+  benchmark-gate:
+    name: Quality benchmark gate (Constitution II)
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    # CPU-only benchmark lane; the full no-reference + LPIPS run is gated on the
+    # 60-image set once model weights are provisioned (see models/LICENSES.md).
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install deps
+        run: |
+          pip install -r backend/requirements.txt
+          pip install -r backend/requirements-dev.txt
+      - name: Classical-vs-bicubic metric sanity (no GPU required)
+        run: pytest -m "benchmark and not slow" backend/tests
+      - name: Upscale benchmark beats bicubic (hard merge gate)
+        run: python -m backend.bench.run
+
+  # perf / GPU / player lanes are added when their story phases land (US4, T043)
+  # and are excluded from the default PR run to keep CI fast.

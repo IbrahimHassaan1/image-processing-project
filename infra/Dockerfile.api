@@ -1,0 +1,26 @@
+# Backend API image — FastAPI served by uvicorn.
+# Build from the repository root so backend/requirements.txt is in context:
+#   docker build -f infra/Dockerfile.api -t puzzle-api .
+FROM python:3.11-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+# Pillow/opencv/libvips runtime shared libraries.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 libglib2.0-0 libvips42 curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY backend/requirements.txt backend/requirements.txt
+RUN pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu \
+    && pip install --no-cache-dir -r backend/requirements.txt
+
+COPY backend/ backend/
+
+EXPOSE 8000
+# Single-process MVP: the in-process JobQueue runs the A-H pipeline in this container.
+# For a distributed GPU deployment see gpu-worker.Dockerfile + docker-compose.yml.
+CMD ["uvicorn", "backend.api.app:app", "--host", "0.0.0.0", "--port", "8000"]

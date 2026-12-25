@@ -1,0 +1,68 @@
+# Local deployment topology (T066). Build context is the REPOSITORY ROOT, so run:
+#   docker compose -f infra/docker-compose.yml up --build          # CPU single-process MVP
+#   docker compose -f infra/docker-compose.yml --profile gpu up     # + CUDA worker
+#
+# The `api` service runs the in-process queue (uploads+jobs+workers in one container) —
+# the guaranteed MVP path. The `worker` service is the distributed GPU path: it consumes
+# the A-H stages from Redis. NOTE: Jobs/Uploads state is currently in-process
+# (backend/api/app.py Services); a multi-container split needs the Redis-backed job store
+# before `worker` picks up work enqueued by `api` (documented follow-up, infra/README.md).
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  api:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.api
+    environment:
+      PUZZLE_STORAGE_ROOT: /app/.storage
+      PUZZLE_MODELS_DIR: /app/models
+      PUZZLE_REDIS_URL: redis://redis:6379/0
+    volumes:
+      - puzzle-storage:/app/.storage
+      - ../models:/app/models:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+
+  # Opt-in GPU tier. Requires the NVIDIA Container Toolkit; the CUDA torch build lives in
+  # infra/Dockerfile.worker. Weights mount read-only; never commit weight binaries.
+  worker:
+    profiles: ["gpu"]
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.worker
+    environment:
+      PUZZLE_STORAGE_ROOT: /app/.storage
+      PUZZLE_MODELS_DIR: /app/models
+      PUZZLE_REDIS_URL: redis://redis:6379/0
+      PUZZLE_FP16: "1"
+    volumes:
+      - puzzle-storage:/app/.storage
+      - ../models:/app/models:ro
+    depends_on:
+      - redis
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  client:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.client
+    ports:
+      - "5173:80"
+    depends_on:
+      - api
+
+volumes:
+  puzzle-storage:

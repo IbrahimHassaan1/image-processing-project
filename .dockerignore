@@ -1,0 +1,36 @@
+# Build context excludes for the backend images (api + gpu-worker share this file).
+# Keep artefacts and secrets out of the image; model weights are mounted at runtime,
+# never baked in (see models/LICENSES.md — never commit weight binaries).
+.git/
+.github/
+specify/
+specs/
+docs/
+infra/
+client/
+tests/
+
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+.storage/
+storage/
+models/*.onnx
+models/*.pt
+models/*.pth
+models/*.pkl
+
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db

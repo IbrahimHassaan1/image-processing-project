@@ -1,0 +1,125 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ---- Node / client ----
+node_modules/
+client/dist/
+client/build/
+*.log
+npm-debug.log*
+.env
+.env.*
+
+# ---- Model weights & private user data (NEVER commit) ----
+models/**/*.pth
+models/**/*.safetensors
+models/**/*.onnx
+models/**/*.ckpt
+models/**/*.bin
+.storage/
+tests/data/images/
+
+# ---- Secrets / local config ----
+*.key
+*.pem
+secrets/
+config.local.*
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# ---- Qoder agent folder ----
+# The spec-kit installer warns that agent folders may hold credentials/auth tokens.
+# Keep local agent state out of version control (adjust if you want to share skills).
+.qoder/settings.local.json
+.qoder/**/auth*
+.qoder/**/*.token
+
+# --- Safety & cleanup rules added for public GitHub publishing ---
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+kaggle.json
+*service-account*.json
+*serviceAccount*.json
+*credentials*.json
+firebase-adminsdk*.json
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+*.secret
+
+# Dependencies & build outputs
+node_modules/
+.dart_tool/
+build/
+dist/
+.turbo/
+target/
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.idea/
+.vscode/
+.adk/
+.storage/
+*.egg-info/
+.gradle/
+.cxx/
+Pods/
+DerivedData/
+coverage/
+.DS_Store
+Thumbs.db
+
+# Large archives, media, and model weights
+*.zip
+*.tar.gz
+*.tar
+*.rar
+*.7z
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.wav
+*.flac
+*.h5
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.safetensors
+*.bin
+*.tflite
+*.so
+*.dll
+*.dylib
+*.exe
